@@ -15,9 +15,19 @@ pipeline {
             }
         }
 
+        stage('Debug') {
+            steps {
+                sh 'echo "Branch Name: $BRANCH_NAME"'
+                sh 'echo "Environment: $ENV"'
+                sh 'echo "Terraform Working Directory: $TF_WORKDIR"'
+                sh 'pwd'
+                sh 'ls -R'
+            }
+        }
+
         stage('Terraform Init') {
             steps {
-                dir("${TF_WORKDIR}") {
+                dir("${env.TF_WORKDIR}") {
                     sh 'terraform init'
                 }
             }
@@ -25,7 +35,7 @@ pipeline {
 
         stage('Terraform Plan') {
             steps {
-                dir("${TF_WORKDIR}") {
+                dir("${env.TF_WORKDIR}") {
                     sh 'terraform plan -out=tfplan'
                     sh 'terraform show -no-color tfplan > tfplan.txt'
                     sh 'cat tfplan.txt'
@@ -35,9 +45,24 @@ pipeline {
 
         stage('Terraform Apply') {
             steps {
-                dir("${TF_WORKDIR}") {
+                dir("${env.TF_WORKDIR}") {
                     sh 'terraform apply -auto-approve tfplan'
                 }
             }
         }
     }
+
+    post {
+        success {
+            echo "Terraform deployment completed successfully."
+        }
+
+        failure {
+            echo "Terraform deployment failed. Check the console output for details."
+        }
+
+        always {
+            cleanWs()
+        }
+    }
+}
